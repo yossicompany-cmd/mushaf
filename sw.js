@@ -1,4 +1,4 @@
-const SHELL = 'quran-shell-v1';
+const SHELL = 'quran-shell-v2';
 const MEDIA = 'quran-media-v1';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 

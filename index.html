@@ -41,6 +41,18 @@ body.hide #bottom{transform:translateY(100%);opacity:0}
 .ib:active{background:rgba(255,255,255,.15)}
 .ib svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #bm.on svg{fill:var(--gold);stroke:var(--gold)}
+#rcBtn{display:block;margin:0 auto 8px;font-size:13px;opacity:.9;padding:4px 12px;border-radius:12px;background:rgba(255,255,255,.1)}
+#rcBtn b{color:var(--gold)}
+.rc{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #efe8d8}
+.rc:last-child{border-bottom:0}
+.rc .sel{width:24px;height:24px;flex:0 0 24px;border-radius:50%;border:2px solid var(--gold);display:grid;place-items:center}
+.rc.on .sel::after{content:"";width:12px;height:12px;border-radius:50%;background:var(--green)}
+.rc .inf{flex:1;min-width:0;text-align:right}
+.rc .inf b{display:block;font-size:16px}
+.rc .inf small{color:var(--muted);font-size:12px}
+.rc .act{display:flex;gap:6px}
+.rc .act button{font-size:13px;padding:7px 10px;border-radius:9px;background:var(--green);color:#fff}
+.rc .act button.sec{background:#e6dfcd;color:var(--ink)}
 #prog{height:4px;background:rgba(255,255,255,.2);border-radius:2px;margin:0 4px 10px;overflow:hidden;direction:ltr}
 #progf{height:100%;width:0;background:var(--gold);transform-origin:right}
 #ctrl{display:flex;align-items:center;justify-content:space-between;gap:6px}
@@ -91,6 +103,7 @@ body.hide #bottom{transform:translateY(100%);opacity:0}
 </header>
 
 <footer id="bottom" class="bar">
+  <button id="rcBtn">القارئ: <b id="rcName"></b> ▾</button>
   <div id="prog"><div id="progf"></div></div>
   <div id="ctrl">
     <button class="pill" id="speed" aria-label="السرعة">1×</button>
@@ -105,7 +118,7 @@ body.hide #bottom{transform:translateY(100%);opacity:0}
   <div id="shHead">
     <div id="shRow"><h2>الفهرس</h2><button class="ib" id="close" aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div id="tabs">
-      <button data-t="s" class="on">السور</button><button data-t="j">الأجزاء</button><button data-t="b">العلامات</button><button data-t="o">الإعدادات</button>
+      <button data-t="s" class="on">السور</button><button data-t="j">الأجزاء</button><button data-t="b">العلامات</button><button data-t="o">القرّاء</button>
     </div>
   </div>
   <div id="shBody"></div>
@@ -121,7 +134,14 @@ const SP=[1,2,50,77,106,128,151,177,187,208,221,235,249,255,262,267,282,293,305,
 const JP=[1,22,42,62,82,102,121,142,162,182,201,222,242,262,282,302,322,342,362,382,402,422,442,462,482,502,522,542,562,582];
 const AR=n=>String(n).replace(/\d/g,d=>"٠١٢٣٤٥٦٧٨٩"[d]);
 const pad=n=>String(n).padStart(3,"0");
-const imgURL=n=>`pages/${pad(n)}.webp`, audURL=n=>`audio/${pad(n)}.m4a`;
+const GH="https://yossicompany-cmd.github.io/";
+const RECITERS=[
+  {id:"sudais",name:"عبد الرحمن السديس",riwaya:"حفص",base:GH+"mushaf-sudais/",ext:"m4a"},
+  {id:"kouchi",name:"العيون الكوشي",riwaya:"ورش",base:GH+"mushaf-kouchi/",ext:"mp3"},
+  {id:"ghamdi",name:"سعد الغامدي",riwaya:"حفص",base:GH+"mushaf-ghamdi/",ext:"mp3"},
+  {id:"jaber",name:"علي عبد الله جابر",riwaya:"حفص",base:GH+"mushaf-jaber/",ext:"mp3"}];
+let rc=RECITERS.find(r=>r.id===(()=>{try{return JSON.parse(localStorage.getItem("reciter"))}catch{return null}})())||RECITERS[0];
+const imgURL=n=>`pages/${pad(n)}.webp`, audURLof=(r,n)=>`${r.base}${pad(n)}.${r.ext}`, audURL=n=>audURLof(rc,n);
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 
@@ -153,7 +173,7 @@ function setCur(p){if(p===cur&&$("sura").textContent!=="—"){ensureImgs(p);retu
 function updateTop(){const s=surasOn(cur).map(i=>"سورة "+SURAS[i]).join(" · ");
   $("sura").textContent=s;$("sub").textContent=`الجزء ${AR(juzOf(cur))} · صفحة ${AR(cur)}`;
   $("bm").classList.toggle("on",bookmarks.has(cur));
-  if("mediaSession" in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:s+" — صفحة "+cur,artist:"عبد الرحمن السديس",album:"المصحف",artwork:[{src:"icon-512.png",sizes:"512x512",type:"image/png"}]})}
+  if("mediaSession" in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:s+" — صفحة "+cur,artist:rc.name,album:"المصحف",artwork:[{src:"icon-512.png",sizes:"512x512",type:"image/png"}]})}
 
 /* ---------- audio ---------- */
 async function srcFor(n){try{const c=await caches.open(MEDIA);const r=await c.match(audURL(n));
@@ -215,39 +235,48 @@ function render(){const B=$("shBody");B.scrollTop=0;
   else renderSettings(B);
   B.querySelectorAll(".row[data-p]").forEach(r=>r.onclick=()=>open(+r.dataset.p))}
 
-/* ---------- offline download ---------- */
-let dl=null;
-async function countCached(){try{const c=await caches.open(MEDIA);const k=await c.keys();
-  let a=0,p=0;k.forEach(r=>{if(r.url.includes("/audio/"))a++;else if(r.url.includes("/pages/"))p++});return{a,p}}catch{return{a:0,p:0}}}
-async function renderSettings(B){B.innerHTML=`
-  <div class="card"><h3>الاستخدام بدون إنترنت</h3>
-   <p>حمّل جميع الصفحات والتلاوة مرة واحدة (حوالي ٥٦٠ ميغابايت) ليعمل التطبيق بدون اتصال. يُفضّل استعمال الواي فاي.</p>
-   <p id="dst">…</p><div class="bar2"><div id="dbar"></div></div>
-   <div class="btns"><button class="btn" id="dgo">تحميل الكل</button><button class="btn sec" id="ddel">حذف التحميلات</button></div></div>
-  <div class="card"><h3>عن التطبيق</h3>
-   <p>المصحف برواية ورش عن نافع، والتلاوة للشيخ عبد الرحمن السديس برواية حفص عن عاصم، صفحةً صفحة. تختلف الروايتان في بعض الكلمات وفي عدّ الآي.</p>
-   <p>عند انتهاء تلاوة الصفحة ينتقل التطبيق تلقائياً إلى الصفحة التالية. اضغط على الصفحة لإظهار أو إخفاء الأزرار.</p></div>`;
-  const st=async()=>{const{a,p}=await countCached();const done=a+p;$("dst")&&($("dst").textContent=dl?`جارٍ التحميل… ${AR(dl.done)} / ${AR(dl.total)}`:
-    (done>=2*N?"✓ كل المحتوى محمّل ويعمل بدون إنترنت":`محمّل: ${AR(p)} صفحة و${AR(a)} ملف صوتي من ${AR(N)}`));
-    const b=$("dbar");if(b)b.style.width=(dl?dl.done/dl.total:done/(2*N))*100+"%";
-    if(navigator.storage&&navigator.storage.estimate){}};
-  st();if(dl)dl.onp=st;
-  $("dgo").onclick=()=>{if(!dl)download(st)};
-  $("ddel").onclick=async()=>{if(dl){toast("انتظر انتهاء التحميل");return}if(!confirm("حذف كل التحميلات؟"))return;await caches.delete(MEDIA);st();toast("تم الحذف")}}
-async function download(st){
+/* ---------- reciters & offline download ---------- */
+let dl=null; // {rid,total,done,err}
+const SIZES={sudais:"٤٥٠",kouchi:"٣٧٠",ghamdi:"٤٢٠",jaber:"٣٥٠"};
+async function cachedKeys(){try{const c=await caches.open(MEDIA);return (await c.keys()).map(r=>r.url)}catch{return[]}}
+function stats(keys){const o={pages:0};RECITERS.forEach(r=>o[r.id]=0);
+  keys.forEach(u=>{if(u.includes("/pages/"))o.pages++;else{const r=RECITERS.find(r=>u.startsWith(r.base));if(r)o[r.id]++}});return o}
+function setReciter(id){const r=RECITERS.find(x=>x.id===id);if(!r||r===rc)return;rc=r;store.set("reciter",id);
+  $("rcName").textContent=rc.name;updateTop();loadAudio(cur,playing);toast("القارئ: "+rc.name)}
+async function renderSettings(B){
+  B.innerHTML=`<div class="card"><h3>اختر القارئ</h3><p>اضغط على اسم القارئ لاختياره، ثم «تحميل» ليعمل بدون إنترنت (يُفضّل الواي فاي). الصفحات (١٠٠ ميغابايت) تُحمَّل مع أول قارئ.</p>
+    <div id="rcList"></div><p id="dst"></p><div class="bar2"><div id="dbar"></div></div></div>
+   <div class="card"><h3>عن التطبيق</h3>
+    <p>المصحف برواية ورش عن نافع. تلاوة الشيخ العيون الكوشي برواية ورش مطابقة للنص، أما السديس والغامدي وعلي جابر فبرواية حفص عن عاصم: الصفحات متطابقة، لكن تختلف الروايتان في بعض الكلمات وفي عدّ الآي.</p>
+    <p>عند انتهاء تلاوة الصفحة ينتقل التطبيق تلقائياً إلى الصفحة التالية. اضغط على الصفحة لإظهار أو إخفاء الأزرار.</p></div>`;
+  const draw=async()=>{const L=$("rcList");if(!L)return;const st=stats(await cachedKeys());
+    L.innerHTML=RECITERS.map(r=>{const n=st[r.id],full=n>=N&&st.pages>=N,busy=dl&&dl.rid===r.id;
+      const status=busy?`جارٍ التحميل… ${AR(Math.round(dl.done/dl.total*100))}٪`:full?"✓ محمّل — يعمل بدون إنترنت":n?`محمّل جزئياً (${AR(n)} / ${AR(N)})`:`غير محمّل · حوالي ${SIZES[r.id]} م.ب`;
+      return `<div class="rc${r===rc?" on":""}" data-id="${r.id}"><span class="sel"></span><span class="inf"><b>${r.name}</b><small>رواية ${r.riwaya} · ${status}</small></span>
+        <span class="act">${busy?"":full?`<button class="sec" data-del="${r.id}">حذف</button>`:`<button data-dl="${r.id}">تحميل</button>${n?`<button class="sec" data-del="${r.id}">حذف</button>`:""}`}</span></div>`}).join("");
+    const b=$("dbar");if(b)b.parentElement.style.display=dl?"block":"none";if(b&&dl)b.style.width=(dl.done/dl.total*100)+"%";
+    $("dst").textContent=dl&&dl.err?`أخطاء: ${AR(dl.err)}`:"";
+    L.querySelectorAll(".rc").forEach(el=>el.onclick=e=>{if(e.target.closest("button"))return;setReciter(el.dataset.id);draw()});
+    L.querySelectorAll("[data-dl]").forEach(x=>x.onclick=()=>{if(dl){toast("انتظر انتهاء التحميل الجاري");return}download(x.dataset.dl,draw)});
+    L.querySelectorAll("[data-del]").forEach(x=>x.onclick=async()=>{if(dl){toast("انتظر انتهاء التحميل");return}
+      const r=RECITERS.find(z=>z.id===x.dataset.del);if(!confirm("حذف تلاوة "+r.name+" من الجهاز؟"))return;
+      const c=await caches.open(MEDIA);for(const u of await cachedKeys())if(u.startsWith(r.base))await c.delete(u);draw();toast("تم الحذف")})};
+  draw();if(dl)dl.onp=draw}
+async function download(rid,onp){const r=RECITERS.find(z=>z.id===rid);
   try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist()}catch{}
-  const c=await caches.open(MEDIA);const have=new Set((await c.keys()).map(r=>new URL(r.url).pathname.split("/").slice(-2).join("/")));
-  const urls=[];for(let i=1;i<=N;i++){urls.push(imgURL(i),audURL(i))}
-  const todo=urls.filter(u=>!have.has(u));dl={total:urls.length,done:urls.length-todo.length,onp:st,err:0};st();
-  let k=0;async function w(){while(k<todo.length){const u=todo[k++];let ok=false;
-    for(let t=0;t<3&&!ok;t++){try{const r=await fetch(u,{cache:"no-store"});if(r.ok){await c.put(u,r);ok=true}}catch(e){await new Promise(s=>setTimeout(s,800))}}
-    if(!ok)dl.err++;dl.done++;if(dl.onp)dl.onp()}}
-  await Promise.all([w(),w(),w(),w()]);const err=dl.err;dl=null;st();
-  toast(err?`انتهى مع ${AR(err)} أخطاء — أعد المحاولة`:"✓ اكتمل التحميل");
-  if(!playing)loadAudio(cur,false)}
+  const c=await caches.open(MEDIA);const have=new Set(await cachedKeys());
+  const urls=[];for(let i=1;i<=N;i++){urls.push(new URL(imgURL(i),location.href).href,audURLof(r,i))}
+  const todo=urls.filter(u=>!have.has(u));dl={rid,total:urls.length,done:urls.length-todo.length,err:0,onp};onp();
+  let k=0,last=0;async function w(){while(k<todo.length){const u=todo[k++];let ok=false;
+    for(let t=0;t<3&&!ok;t++){try{const res=await fetch(u,{cache:"no-store",mode:"cors"});if(res.ok){await c.put(u,res);ok=true}}catch(e){await new Promise(s=>setTimeout(s,800))}}
+    if(!ok)dl.err++;dl.done++;const now=Date.now();if(dl.onp&&now-last>400){last=now;dl.onp()}}}
+  await Promise.all([w(),w(),w(),w()]);const err=dl.err,cb=dl.onp;dl=null;cb&&cb();
+  toast(err?`انتهى مع ${AR(err)} أخطاء — أعد المحاولة`:"✓ اكتمل تحميل "+r.name);
+  if(!playing&&r===rc)loadAudio(cur,false)}
 
 /* ---------- start ---------- */
-showSpeed();showRep();
+showSpeed();showRep();$("rcName").textContent=rc.name;
+$("rcBtn").onclick=()=>{tab="o";document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x.dataset.t==="o"));$("sheet").classList.add("open");render()};
 requestAnimationFrame(()=>{goTo(cur,false);updateTop();loadAudio(cur,false)});
 setTimeout(()=>document.body.classList.add("hide"),2500);
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
