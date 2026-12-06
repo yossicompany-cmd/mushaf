@@ -132,7 +132,7 @@ const N=604, MEDIA='quran-media-v1';
 const SURAS="الفاتحة البقرة آل_عمران النساء المائدة الأنعام الأعراف الأنفال التوبة يونس هود يوسف الرعد إبراهيم الحجر النحل الإسراء الكهف مريم طه الأنبياء الحج المؤمنون النور الفرقان الشعراء النمل القصص العنكبوت الروم لقمان السجدة الأحزاب سبأ فاطر يس الصافات ص الزمر غافر فصلت الشورى الزخرف الدخان الجاثية الأحقاف محمد الفتح الحجرات ق الذاريات الطور النجم القمر الرحمن الواقعة الحديد المجادلة الحشر الممتحنة الصف الجمعة المنافقون التغابن الطلاق التحريم الملك القلم الحاقة المعارج نوح الجن المزمل المدثر القيامة الإنسان المرسلات النبأ النازعات عبس التكوير الانفطار المطففين الانشقاق البروج الطارق الأعلى الغاشية الفجر البلد الشمس الليل الضحى الشرح التين العلق القدر البينة الزلزلة العاديات القارعة التكاثر العصر الهمزة الفيل قريش الماعون الكوثر الكافرون النصر المسد الإخلاص الفلق الناس".split(" ").map(s=>s.replace("_"," "));
 const SP=[1,2,50,77,106,128,151,177,187,208,221,235,249,255,262,267,282,293,305,312,322,332,342,350,359,367,377,385,396,404,411,415,418,428,434,440,446,453,458,467,477,483,489,496,499,502,507,511,515,518,520,523,526,528,531,534,537,542,545,549,551,553,554,556,558,560,562,564,566,568,570,572,574,575,577,578,580,582,583,585,586,587,587,589,590,591,591,592,593,594,595,595,596,596,597,597,598,598,599,599,600,600,601,601,601,602,602,602,603,603,603,604,604,604];
 const JP=[1,22,42,62,82,102,121,142,162,182,201,222,242,262,282,302,322,342,362,382,402,422,442,462,482,502,522,542,562,582];
-const AR=n=>String(n).replace(/\d/g,d=>"٠١٢٣٤٥٦٧٨٩"[d]);
+const AR=n=>String(n);
 const pad=n=>String(n).padStart(3,"0");
 const GH="https://yossicompany-cmd.github.io/";
 const RECITERS=[
@@ -237,21 +237,21 @@ function render(){const B=$("shBody");B.scrollTop=0;
 
 /* ---------- reciters & offline download ---------- */
 let dl=null; // {rid,total,done,err}
-const SIZES={sudais:"٤٥٠",kouchi:"٣٧٠",ghamdi:"٤٢٠",jaber:"٣٥٠"};
+const SIZES={sudais:"450",kouchi:"370",ghamdi:"420",jaber:"350"};
 async function cachedKeys(){try{const c=await caches.open(MEDIA);return (await c.keys()).map(r=>r.url)}catch{return[]}}
 function stats(keys){const o={pages:0};RECITERS.forEach(r=>o[r.id]=0);
   keys.forEach(u=>{if(u.includes("/pages/"))o.pages++;else{const r=RECITERS.find(r=>u.startsWith(r.base));if(r)o[r.id]++}});return o}
 function setReciter(id){const r=RECITERS.find(x=>x.id===id);if(!r||r===rc)return;rc=r;store.set("reciter",id);
   $("rcName").textContent=rc.name;updateTop();loadAudio(cur,playing);toast("القارئ: "+rc.name)}
 async function renderSettings(B){
-  B.innerHTML=`<div class="card"><h3>اختر القارئ</h3><p>اضغط على اسم القارئ لاختياره، ثم «تحميل» ليعمل بدون إنترنت (يُفضّل الواي فاي). الصفحات (١٠٠ ميغابايت) تُحمَّل مع أول قارئ.</p>
+  B.innerHTML=`<div class="card"><h3>اختر القارئ</h3><p>اضغط على اسم القارئ لاختياره، ثم «تحميل» ليعمل بدون إنترنت (يُفضّل الواي فاي). الصفحات (100 ميغابايت) تُحمَّل مع أول قارئ.</p>
     <div id="rcList"></div><p id="dst"></p><div class="bar2"><div id="dbar"></div></div></div>
    <div class="card"><h3>عن التطبيق</h3>
     <p>المصحف برواية ورش عن نافع. تلاوة الشيخ العيون الكوشي برواية ورش مطابقة للنص، أما السديس والغامدي وعلي جابر فبرواية حفص عن عاصم: الصفحات متطابقة، لكن تختلف الروايتان في بعض الكلمات وفي عدّ الآي.</p>
     <p>عند انتهاء تلاوة الصفحة ينتقل التطبيق تلقائياً إلى الصفحة التالية. اضغط على الصفحة لإظهار أو إخفاء الأزرار.</p></div>`;
   const draw=async()=>{const L=$("rcList");if(!L)return;const st=stats(await cachedKeys());
     L.innerHTML=RECITERS.map(r=>{const n=st[r.id],full=n>=N&&st.pages>=N,busy=dl&&dl.rid===r.id;
-      const status=busy?`جارٍ التحميل… ${AR(Math.round(dl.done/dl.total*100))}٪`:full?"✓ محمّل — يعمل بدون إنترنت":n?`محمّل جزئياً (${AR(n)} / ${AR(N)})`:`غير محمّل · حوالي ${SIZES[r.id]} م.ب`;
+      const status=busy?`جارٍ التحميل… ${AR(Math.round(dl.done/dl.total*100))}%`:full?"✓ محمّل — يعمل بدون إنترنت":n?`محمّل جزئياً (${AR(n)} / ${AR(N)})`:`غير محمّل · حوالي ${SIZES[r.id]} م.ب`;
       return `<div class="rc${r===rc?" on":""}" data-id="${r.id}"><span class="sel"></span><span class="inf"><b>${r.name}</b><small>رواية ${r.riwaya} · ${status}</small></span>
         <span class="act">${busy?"":full?`<button class="sec" data-del="${r.id}">حذف</button>`:`<button data-dl="${r.id}">تحميل</button>${n?`<button class="sec" data-del="${r.id}">حذف</button>`:""}`}</span></div>`}).join("");
     const b=$("dbar");if(b)b.parentElement.style.display=dl?"block":"none";if(b&&dl)b.style.width=(dl.done/dl.total*100)+"%";
